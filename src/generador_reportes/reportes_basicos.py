@@ -138,10 +138,15 @@ def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
             pd.to_datetime(total["fecha"]),
             total["demanda_estimada"],
             marker="s",
+            linestyle="--",
             color="#D62728",
             label=f"Pronóstico ({total.iloc[0]['modelo']})",
         )
-    ax.set_title("Demanda diaria total y pronóstico")
+    dias = len(total)
+    if dias:
+        ax.set_title(f"Demanda diaria total y pronóstico a {dias} días")
+    else:
+        ax.set_title("Demanda diaria total y pronóstico")
     ax.set_xlabel("Fecha")
     ax.set_ylabel("Unidades")
     ax.grid(alpha=0.3)
@@ -162,7 +167,12 @@ def generar_reportes() -> list[Path]:
     stock = convertir_stock(inventario, ingredientes)
     guardar_resultados(consumo, stock)
 
-    pronostico, detalle_modelos = generar_pronosticos(ordenes)
+    pronostico_reporte, detalle_modelos = generar_pronosticos(
+        ordenes, horizonte=settings.DIAS_PRONOSTICO_REPORTE
+    )
+    # El CSV conserva solo el primer paso (una fila por serie); la gráfica usa
+    # el horizonte completo para dibujar la línea del pronóstico.
+    pronostico = pronostico_reporte[pronostico_reporte["paso"] == 1].copy()
     guardar_pronosticos(pronostico, detalle_modelos)
 
     alertas = calcular_alertas(ordenes, recetas, ingredientes, inventario)
@@ -179,6 +189,6 @@ def generar_reportes() -> list[Path]:
         canal_ventas(ordenes),
         inventario_ingredientes(inventario, ingredientes),
         consumo_ingredientes(ordenes, recetas, ingredientes),
-        pronostico_demanda(ordenes, pronostico),
+        pronostico_demanda(ordenes, pronostico_reporte),
         graficar_orden_compra(orden),
     ]
