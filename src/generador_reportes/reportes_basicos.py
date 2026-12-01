@@ -127,60 +127,59 @@ def consumo_ingredientes(
 
 
 def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
-    """Histórico, pronóstico, banda de error y escenario semanal."""
+    """Ventas reales y predicción como puntos, con banda de confianza del promedio."""
     historia = serie_diaria(ordenes)
     total = pronostico[pronostico["serie"] == "TOTAL"]
 
     fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
-    ax.plot(historia.index, historia.values, marker="o", label="Ventas reales")
+    ax.scatter(
+        historia.index,
+        historia.values,
+        color="#1f77b4",
+        s=42,
+        label="Ventas reales",
+        zorder=3,
+    )
+
     if not total.empty:
         fechas = pd.to_datetime(total["fecha"])
         modelo = total["demanda_estimada"].astype(float)
+        nivel = float(modelo.mean())
 
         rmse = total.iloc[0].get("rmse")
         if pd.isna(rmse):
             rmse = float(total.iloc[0]["mae"]) * 1.25
-        banda = 1.96 * float(rmse)
-        ax.fill_between(
-            fechas,
-            (modelo - banda).clip(lower=0),
-            modelo + banda,
-            color="#D62728",
-            alpha=0.12,
-            label="Banda de error (95%)",
-        )
+        n = max(1, int(total.iloc[0].get("dias_historial", len(historia))))
+        # Intervalo de confianza del 90 % para el pronóstico medio:
+        # z = 1.645 y error estándar = RMSE / sqrt(n). No es un intervalo
+        # para la demanda diaria individual, que tiene más variación.
+        banda = 1.645 * float(rmse) / (n ** 0.5)
+        banda_pct = 100 * banda / nivel if nivel else 0.0
 
-        ax.plot(
+        ax.scatter(
             fechas,
             modelo,
-            marker="s",
-            linestyle="--",
-            color="#D62728",
-            label=f"Pronóstico ({total.iloc[0]['modelo']})",
+            color="#FFC107",
+            edgecolors="#B8860B",
+            s=48,
+            label="Predicción",
+            zorder=4,
         )
-
-        # Escenario ilustrativo: repite el patrón semanal observado, escalado
-        # al nivel medio del pronóstico. No es un modelo validado.
-        nivel = float(modelo.mean())
-        patron = historia.groupby(historia.index.day_of_week).mean()
-        if float(patron.mean()) > 0:
-            patron = patron / float(patron.mean()) * nivel
-        escenario = [float(patron.get(fecha.day_of_week, nivel)) for fecha in fechas]
-        ax.plot(
-            fechas,
-            escenario,
-            linestyle=":",
-            marker="o",
-            markersize=3,
-            color="#E69F00",
-            label="Escenario semanal (referencia)",
+        ax.text(
+            0.01,
+            0.97,
+            f"Banda de confianza 90% del pronóstico medio: ±{banda_pct:.1f}%",
+            transform=ax.transAxes,
+            va="top",
+            fontsize=8.5,
+            color="#6d625b",
         )
 
     dias = len(total)
     if dias:
-        ax.set_title(f"Demanda diaria total: histórico y pronóstico a {dias} días")
+        ax.set_title(f"Ventas reales y predicción a {dias} días")
     else:
-        ax.set_title("Demanda diaria total y pronóstico")
+        ax.set_title("Ventas reales y predicción")
     ax.set_xlabel("Fecha")
     ax.set_ylabel("Unidades")
     ax.set_ylim(bottom=0)
