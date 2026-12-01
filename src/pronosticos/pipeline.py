@@ -93,6 +93,7 @@ def generar_pronosticos(
                     "paso": fila["paso"],
                     "demanda_estimada": fila["demanda_estimada"],
                     "mae": round(evaluaciones[mejor]["mae"], 2),
+                    "rmse": round(evaluaciones[mejor]["rmse"], 2),
                     "dias_historial": len(serie),
                 }
             )

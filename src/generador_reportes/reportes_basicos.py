@@ -127,28 +127,63 @@ def consumo_ingredientes(
 
 
 def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
-    """Histórico real frente al pronóstico del total de unidades."""
+    """Histórico, pronóstico, banda de error y escenario semanal."""
     historia = serie_diaria(ordenes)
     total = pronostico[pronostico["serie"] == "TOTAL"]
 
     fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
     ax.plot(historia.index, historia.values, marker="o", label="Ventas reales")
     if not total.empty:
+        fechas = pd.to_datetime(total["fecha"])
+        modelo = total["demanda_estimada"].astype(float)
+
+        rmse = total.iloc[0].get("rmse")
+        if pd.isna(rmse):
+            rmse = float(total.iloc[0]["mae"]) * 1.25
+        banda = 1.96 * float(rmse)
+        ax.fill_between(
+            fechas,
+            (modelo - banda).clip(lower=0),
+            modelo + banda,
+            color="#D62728",
+            alpha=0.12,
+            label="Banda de error (95%)",
+        )
+
         ax.plot(
-            pd.to_datetime(total["fecha"]),
-            total["demanda_estimada"],
+            fechas,
+            modelo,
             marker="s",
             linestyle="--",
             color="#D62728",
             label=f"Pronóstico ({total.iloc[0]['modelo']})",
         )
+
+        # Escenario ilustrativo: repite el patrón semanal observado, escalado
+        # al nivel medio del pronóstico. No es un modelo validado.
+        nivel = float(modelo.mean())
+        patron = historia.groupby(historia.index.day_of_week).mean()
+        if float(patron.mean()) > 0:
+            patron = patron / float(patron.mean()) * nivel
+        escenario = [float(patron.get(fecha.day_of_week, nivel)) for fecha in fechas]
+        ax.plot(
+            fechas,
+            escenario,
+            linestyle=":",
+            marker="o",
+            markersize=3,
+            color="#E69F00",
+            label="Escenario semanal (referencia)",
+        )
+
     dias = len(total)
     if dias:
-        ax.set_title(f"Demanda diaria total y pronóstico a {dias} días")
+        ax.set_title(f"Demanda diaria total: histórico y pronóstico a {dias} días")
     else:
         ax.set_title("Demanda diaria total y pronóstico")
     ax.set_xlabel("Fecha")
     ax.set_ylabel("Unidades")
+    ax.set_ylim(bottom=0)
     ax.grid(alpha=0.3)
     ax.legend()
     fig.autofmt_xdate(rotation=45)
