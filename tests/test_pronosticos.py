@@ -66,6 +66,20 @@ class TestPipeline(unittest.TestCase):
         self.assertTrue({"mae", "rmse"}.issubset(detalle.columns))
         self.assertTrue((pronostico["demanda_estimada"] >= 0).all())
 
+    def test_fechas_del_pronostico_son_consecutivas(self):
+        ordenes = pd.DataFrame(
+            {
+                "fecha": [f"2024-01-0{d}" for d in range(1, 6)],
+                "sku": ["A"] * 5,
+                "producto": ["Café"] * 5,
+                "quantity": [1, 2, 3, 4, 5],
+            }
+        )
+        pronostico, _ = generar_pronosticos(ordenes, horizonte=3, top_skus=1)
+        total = pronostico[pronostico["serie"] == "TOTAL"].sort_values("paso")
+        fechas = pd.to_datetime(total["fecha"])
+        self.assertEqual(fechas.diff().dropna().dt.days.tolist(), [1, 1])
+
 
 if __name__ == "__main__":
     unittest.main()

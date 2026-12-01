@@ -28,9 +28,10 @@ def _pronosticar(
     horizonte: int,
 ) -> list[dict]:
     historia = serie.astype(float).copy()
+    base = historia.index.max()
     filas: list[dict] = []
     for paso in range(1, horizonte + 1):
-        fecha = historia.index.max() + pd.Timedelta(days=paso)
+        fecha = base + pd.Timedelta(days=paso)
         estimado = modelo(historia, **parametros)
         filas.append(
             {
