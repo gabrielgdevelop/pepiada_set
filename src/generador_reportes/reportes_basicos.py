@@ -28,6 +28,13 @@ from src.pronosticos import generar_pronosticos, guardar_pronosticos
 from src.pronosticos.series import serie_diaria
 from src.recetas_merma import calcular_consumo, convertir_stock, guardar_resultados
 
+NOMBRES_MODELO = {
+    "promedio_movil": "Promedio móvil",
+    "suavizado_exponencial": "Suavizado exponencial",
+    "regresion_lineal": "Regresión lineal",
+    "regresion_estacional": "Regresión estacional",
+}
+
 
 def _guardar(fig: plt.Figure, nombre: str) -> Path:
     settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -127,57 +134,82 @@ def consumo_ingredientes(
 
 
 def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
-    """Ventas reales y predicción como puntos, con banda de confianza del promedio."""
+    """Ventas reales y predicción con una banda sombreada de ruido esperado."""
     historia = serie_diaria(ordenes)
-    total = pronostico[pronostico["serie"] == "TOTAL"]
+    total = pronostico[pronostico["serie"] == "TOTAL"].sort_values("paso")
 
     fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
     ax.scatter(
         historia.index,
         historia.values,
         color="#1f77b4",
-        s=42,
+        s=16,
+        alpha=0.7,
         label="Ventas reales",
         zorder=3,
     )
 
+    etiqueta_modelo = "Pronóstico"
     if not total.empty:
         fechas = pd.to_datetime(total["fecha"])
         modelo = total["demanda_estimada"].astype(float)
-        nivel = float(modelo.mean())
+        nombre_modelo = str(total.iloc[0].get("modelo", ""))
+        etiqueta_modelo = NOMBRES_MODELO.get(nombre_modelo, nombre_modelo)
 
-        rmse = total.iloc[0].get("rmse")
-        if pd.isna(rmse):
-            rmse = float(total.iloc[0]["mae"]) * 1.25
-        n = max(1, int(total.iloc[0].get("dias_historial", len(historia))))
-        # Intervalo de confianza del 90 % para el pronóstico medio:
-        # z = 1.645 y error estándar = RMSE / sqrt(n). No es un intervalo
-        # para la demanda diaria individual, que tiene más variación.
-        banda = 1.645 * float(rmse) / (n ** 0.5)
-        banda_pct = 100 * banda / nivel if nivel else 0.0
+        if {"banda_inferior", "banda_superior"}.issubset(total.columns):
+            inferior = total["banda_inferior"].astype(float)
+            superior = total["banda_superior"].astype(float)
+            ax.fill_between(
+                fechas,
+                inferior,
+                superior,
+                color="#FFC107",
+                alpha=0.18,
+                label="Banda de predicción 95 % (ruido esperado)",
+                zorder=1,
+            )
 
+        ax.plot(
+            fechas,
+            modelo,
+            color="#FFC107",
+            linewidth=1.4,
+            alpha=0.85,
+            zorder=2,
+        )
         ax.scatter(
             fechas,
             modelo,
             color="#FFC107",
             edgecolors="#B8860B",
-            s=48,
-            label="Predicción",
+            s=36,
+            label=f"Predicción ({etiqueta_modelo})",
             zorder=4,
+        )
+        ax.axvline(
+            fechas.iloc[0],
+            color="#888888",
+            linestyle="--",
+            linewidth=1,
+            alpha=0.7,
+            zorder=2,
         )
         ax.text(
             0.01,
-            0.97,
-            f"Banda de confianza 90% del pronóstico medio: ±{banda_pct:.1f}%",
+            0.03,
+            "La banda sombreada representa el ruido esperado del pronóstico diario.",
             transform=ax.transAxes,
-            va="top",
+            va="bottom",
             fontsize=8.5,
             color="#6d625b",
+            bbox={"facecolor": "white", "alpha": 0.8, "edgecolor": "none"},
         )
 
     dias = len(total)
     if dias:
-        ax.set_title(f"Ventas reales y predicción a {dias} días")
+        ax.set_title(
+            f"Ventas reales y predicción a {dias} días ({etiqueta_modelo})"
+        )
     else:
         ax.set_title("Ventas reales y predicción")
     ax.set_xlabel("Fecha")

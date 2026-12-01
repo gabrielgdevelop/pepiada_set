@@ -5,9 +5,14 @@ from __future__ import annotations
 import pandas as pd
 
 from config import settings
-from src.pronosticos.evaluacion import backtesting
+from src.pronosticos.evaluacion import (
+    backtesting,
+    pronosticar_recursivo,
+    rmse_por_horizonte,
+)
 from src.pronosticos.modelos import (
     promedio_movil,
+    regresion_estacional,
     regresion_lineal,
     suavizado_exponencial,
 )
@@ -18,6 +23,10 @@ MODELOS = {
     "promedio_movil": (promedio_movil, {"ventana": 3}),
     "suavizado_exponencial": (suavizado_exponencial, {"alpha": 0.5}),
     "regresion_lineal": (regresion_lineal, {}),
+    "regresion_estacional": (
+        regresion_estacional,
+        {"ventana": 56, "factor": 0.25},
+    ),
 }
 
 
@@ -27,21 +36,16 @@ def _pronosticar(
     parametros: dict,
     horizonte: int,
 ) -> list[dict]:
-    historia = serie.astype(float).copy()
-    base = historia.index.max()
-    filas: list[dict] = []
-    for paso in range(1, horizonte + 1):
-        fecha = base + pd.Timedelta(days=paso)
-        estimado = modelo(historia, **parametros)
-        filas.append(
-            {
-                "fecha": fecha.date(),
-                "paso": paso,
-                "demanda_estimada": round(estimado, 2),
-            }
-        )
-        historia.loc[fecha] = estimado
-    return filas
+    valores = pronosticar_recursivo(serie, modelo, horizonte, **parametros)
+    base = serie.index.max()
+    return [
+        {
+            "fecha": (base + pd.Timedelta(days=paso)).date(),
+            "paso": paso,
+            "demanda_estimada": round(valor, 2),
+        }
+        for paso, valor in enumerate(valores, start=1)
+    ]
 
 
 def generar_pronosticos(
@@ -84,7 +88,14 @@ def generar_pronosticos(
             key=lambda nombre: evaluaciones[nombre]["mae"],
         )
         modelo, parametros = MODELOS[mejor]
+        rmse_horizonte = rmse_por_horizonte(
+            serie, modelo, horizonte, **parametros
+        )
         for fila in _pronosticar(serie, modelo, parametros, horizonte):
+            rmse_paso = rmse_horizonte[fila["paso"] - 1]
+            if pd.isna(rmse_paso):
+                rmse_paso = evaluaciones[mejor]["rmse"]
+            margen = settings.Z_PREDICCION * float(rmse_paso)
             pronostico.append(
                 {
                     "fecha": fila["fecha"],
@@ -93,6 +104,11 @@ def generar_pronosticos(
                     "modelo": mejor,
                     "paso": fila["paso"],
                     "demanda_estimada": fila["demanda_estimada"],
+                    "banda_inferior": round(
+                        max(0.0, fila["demanda_estimada"] - margen), 2
+                    ),
+                    "banda_superior": round(fila["demanda_estimada"] + margen, 2),
+                    "rmse_horizonte": round(float(rmse_paso), 2),
                     "mae": round(evaluaciones[mejor]["mae"], 2),
                     "rmse": round(evaluaciones[mejor]["rmse"], 2),
                     "dias_historial": len(serie),

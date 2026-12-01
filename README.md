@@ -46,7 +46,7 @@ python -m unittest discover -s tests -v
 
 Los PNG de `reports/` y los CSV de `data/processed/` y `data/outputs/` se ignoran en Git por ser artefactos derivados.
 
-Por defecto los pronósticos usan **únicamente** `data/raw/orders.csv` (la cafetería), aunque se puede seleccionar `orders_publico.csv` con `PEPIADA_ORDERS` (ver abajo). Se comparan promedio móvil, suavizado exponencial y regresión lineal mediante backtesting temporal, y se guarda el modelo con menor MAE por serie en `data/outputs/pronostico.csv` (detalle de todos los modelos en `metricas_modelos.csv`). Con los 6 días originales las cifras son orientativas; con el dataset público hay 181 días.
+Por defecto los pronósticos usan **únicamente** `data/raw/orders.csv` (la cafetería), aunque se puede seleccionar `orders_publico.csv` con `PEPIADA_ORDERS` (ver abajo). Se comparan promedio móvil, suavizado exponencial, regresión lineal y regresión estacional mediante backtesting temporal, y se guarda el modelo con menor MAE por serie en `data/outputs/pronostico.csv` (detalle de todos los modelos en `metricas_modelos.csv`). La regresión estacional ajusta una tendencia y un efecto semanal suavizado; la gráfica sombrea una banda de predicción del 95 % calculada con el RMSE rodante de cada horizonte. Con los 6 días originales las cifras son orientativas; con el dataset público hay 181 días.
 
 ## Mapeo de Actividades
 

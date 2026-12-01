@@ -41,6 +41,7 @@ PERIODO_REVISION_DIAS = 7  # días de cobertura de la orden sugerida
 DIAS_PRONOSTICO_REPORTE = 30  # días que se grafican en el pronóstico del reporte
 ALERTA_CADUCIDAD_DIAS = 7  # avisar cuando falten menos de estos días
 NIVEL_SERVICIO_Z = 1.645  # ~95% de servicio para el stock de seguridad
+Z_PREDICCION = 1.96  # banda de predicción ~95% para la demanda diaria
 PARAMETROS_POR_INGREDIENTE: dict[str, dict[str, object]] = {}
 
 # Las carpetas de salida pueden no existir en un clone nuevo.

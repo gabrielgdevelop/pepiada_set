@@ -8,6 +8,7 @@ from src.pronosticos import (
     backtesting,
     generar_pronosticos,
     promedio_movil,
+    regresion_estacional,
     regresion_lineal,
     serie_diaria,
     suavizado_exponencial,
@@ -41,6 +42,23 @@ class TestModelos(unittest.TestCase):
         serie = pd.Series([1.0, 2.0, 3.0])
         self.assertAlmostEqual(regresion_lineal(serie), 4.0)
 
+    def test_regresion_estacional_usa_el_dia_de_la_semana(self):
+        # El lunes tiene un efecto positivo y el domingo uno menor. La serie
+        # termina un domingo, así que el pronóstico debe usar el lunes.
+        efecto = [20, 0, -30, 0, 0, 0, 10]
+        fechas = pd.date_range("2024-01-01", periods=35, freq="D")
+        serie = pd.Series(
+            [200 + efecto[fecha.day_of_week] for fecha in fechas],
+            index=fechas,
+        )
+
+        self.assertAlmostEqual(
+            regresion_estacional(serie, factor=0.0), 200.0, places=1
+        )
+        self.assertAlmostEqual(
+            regresion_estacional(serie, factor=1.0), 220.0, places=1
+        )
+
 
 class TestEvaluacion(unittest.TestCase):
     def test_backtesting(self):
@@ -64,7 +82,25 @@ class TestPipeline(unittest.TestCase):
 
         self.assertIn("TOTAL", pronostico["serie"].values)
         self.assertTrue({"mae", "rmse"}.issubset(detalle.columns))
+        self.assertTrue(
+            {"banda_inferior", "banda_superior", "rmse_horizonte"}.issubset(
+                pronostico.columns
+            )
+        )
         self.assertTrue((pronostico["demanda_estimada"] >= 0).all())
+        self.assertTrue(
+            (
+                pronostico["banda_inferior"]
+                <= pronostico["demanda_estimada"]
+            ).all()
+        )
+        self.assertTrue(
+            (
+                pronostico["demanda_estimada"]
+                <= pronostico["banda_superior"]
+            ).all()
+        )
+        self.assertTrue((pronostico["banda_inferior"] >= 0).all())
 
     def test_fechas_del_pronostico_son_consecutivas(self):
         ordenes = pd.DataFrame(
