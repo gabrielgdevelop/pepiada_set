@@ -22,11 +22,6 @@ from src.pronosticos import generar_pronosticos, guardar_pronosticos
 from src.pronosticos.series import serie_diaria
 from src.recetas_merma import calcular_consumo, convertir_stock, guardar_resultados
 
-NOMBRES_MODELO = {
-    "promedio_movil": "Promedio móvil",
-    "regresion_estacional": "Regresión estacional",
-}
-
 
 def _guardar(fig: plt.Figure, nombre: str) -> Path:
     settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -122,7 +117,7 @@ def consumo_ingredientes(
 
 
 def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
-    """Ventas reales y predicción con una banda sombreada de ruido esperado."""
+    """Ventas reales y pronóstico por promedio móvil."""
     historia = serie_diaria(ordenes)
     total = pronostico[pronostico["serie"] == "TOTAL"].sort_values("paso")
 
@@ -137,26 +132,9 @@ def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
         zorder=3,
     )
 
-    etiqueta_modelo = "Pronóstico"
     if not total.empty:
         fechas = pd.to_datetime(total["fecha"])
         modelo = total["demanda_estimada"].astype(float)
-        nombre_modelo = str(total.iloc[0].get("modelo", ""))
-        etiqueta_modelo = NOMBRES_MODELO.get(nombre_modelo, nombre_modelo)
-
-        if {"banda_inferior", "banda_superior"}.issubset(total.columns):
-            inferior = total["banda_inferior"].astype(float)
-            superior = total["banda_superior"].astype(float)
-            ax.fill_between(
-                fechas,
-                inferior,
-                superior,
-                color="#FFC107",
-                alpha=0.18,
-                label="Banda de predicción 95 % (ruido esperado)",
-                zorder=1,
-            )
-
         ax.plot(
             fechas,
             modelo,
@@ -171,7 +149,7 @@ def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
             color="#FFC107",
             edgecolors="#B8860B",
             s=36,
-            label=f"Predicción ({etiqueta_modelo})",
+            label="Predicción (Promedio móvil)",
             zorder=4,
         )
         ax.axvline(
@@ -182,22 +160,10 @@ def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
             alpha=0.7,
             zorder=2,
         )
-        ax.text(
-            0.01,
-            0.03,
-            "La banda sombreada representa el ruido esperado del pronóstico diario.",
-            transform=ax.transAxes,
-            va="bottom",
-            fontsize=8.5,
-            color="#6d625b",
-            bbox={"facecolor": "white", "alpha": 0.8, "edgecolor": "none"},
-        )
 
     dias = len(total)
     if dias:
-        ax.set_title(
-            f"Ventas reales y predicción a {dias} días ({etiqueta_modelo})"
-        )
+        ax.set_title(f"Ventas reales y predicción a {dias} días")
     else:
         ax.set_title("Ventas reales y predicción")
     ax.set_xlabel("Fecha")
@@ -221,11 +187,11 @@ def generar_reportes() -> list[Path]:
     stock = convertir_stock(inventario, ingredientes)
     guardar_resultados(consumo, stock)
 
-    pronostico_reporte, detalle_modelos = generar_pronosticos(
+    pronostico_reporte = generar_pronosticos(
         ordenes, horizonte=settings.DIAS_PRONOSTICO_REPORTE
     )
     pronostico = pronostico_reporte[pronostico_reporte["paso"] == 1].copy()
-    guardar_pronosticos(pronostico, detalle_modelos)
+    guardar_pronosticos(pronostico)
 
     alertas = calcular_alertas(ordenes, recetas, ingredientes, inventario)
     guardar_alertas(alertas)

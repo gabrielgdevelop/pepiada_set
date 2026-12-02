@@ -16,7 +16,7 @@ pepiada_set/
 ├── src/
 │   ├── limpieza_datos/      # Limpieza, estandarización y validación de registros históricos
 │   ├── recetas_merma/       # Explosión de materiales (recetas) y tasa de merma
-│   ├── pronosticos/         # Modelos de pronóstico de demanda (promedio móvil, regresión estacional)
+│   ├── pronosticos/         # Pronóstico de demanda por promedio móvil
 │   ├── inventario_alertas/  # Punto de reorden, stock de seguridad, lead time y caducidad
 │   ├── generador_reportes/  # Generación de reportes y cantidades sugeridas de compra
 │   └── utilidades/          # Utilidades compartidas (conversión de unidades, I/O, helpers)
@@ -46,13 +46,13 @@ python -m unittest discover -s tests -v
 
 Los PNG de `reports/` y los CSV de `data/processed/` y `data/outputs/` se ignoran en Git por ser artefactos derivados.
 
-Por defecto los pronósticos usan **únicamente** `data/raw/orders.csv` (la cafetería), aunque se puede seleccionar `orders_publico.csv` con `PEPIADA_ORDERS` (ver abajo). Se comparan promedio móvil y regresión estacional mediante backtesting temporal, y se guarda el modelo con menor MAE por serie en `data/outputs/pronostico.csv` (detalle de todos los modelos en `metricas_modelos.csv`). La regresión estacional ajusta una tendencia y un efecto semanal suavizado; la gráfica sombrea una banda de predicción del 95 % calculada con el RMSE rodante de cada horizonte. Con los 6 días originales las cifras son orientativas; con el dataset público hay 181 días.
+Por defecto los pronósticos usan **únicamente** `data/raw/orders.csv` (la cafetería), aunque se puede seleccionar `orders_publico.csv` con `PEPIADA_ORDERS` (ver abajo). El pronóstico usa un promedio móvil de 3 días por serie y se guarda en `data/outputs/pronostico.csv`. Con los 6 días originales las cifras son orientativas; con el dataset público hay 181 días.
 
 ## Mapeo de Actividades
 
 1. **Limpieza y estandarización (`src/limpieza_datos/`):** Normalización de fechas, unidades de medida (kg, litros, unidades), catálogos de productos/insumos y movimientos de almacén desde `data/raw/` hacia `data/processed/`.
 2. **Explosión de materiales y merma (`src/recetas_merma/`):** Vinculación de ventas de productos terminados con el consumo proporcional de materias primas mediante recetas (BOM) ajustado por la tasa histórica de merma/desperdicio.
-3. **Análisis y pronóstico de demanda (`notebooks/`, `src/pronosticos/`):** Estudio de tendencias y estacionalidad; aplicación de promedio móvil y regresión estacional para estimar consumo futuro.
+3. **Análisis y pronóstico de demanda (`notebooks/`, `src/pronosticos/`):** Estudio de tendencias y estacionalidad; aplicación de promedio móvil para estimar consumo futuro.
 4. **Control de inventario y alertas (`src/inventario_alertas/`):** Cálculo de stock de seguridad y punto de reorden según *lead time* de proveedores, existencias actuales y alertas de insumos críticos o próximos a vencer.
 5. **Reportes automatizados (`src/generador_reportes/`, `reports/`):** Generación de reportes con las cantidades exactas de materia prima sugeridas para cada ciclo de compra.
 
@@ -71,7 +71,7 @@ Los parámetros por defecto (`LEAD_TIME_DIAS_DEFAULT`, `CADUCIDAD_DIAS_DEFAULT`,
 
 `src/generador_reportes/orden_compra.py` escribe `data/outputs/orden_compra.csv` y `reports/orden_compra.png`. Para cada ingrediente:
 
-- pronostica ventas por SKU con el modelo de menor MAE y las convierte a consumo de materia prima mediante el BOM y la merma;
+- pronostica ventas por SKU con promedio móvil y las convierte a consumo de materia prima mediante el BOM y la merma;
 - `objetivo = consumo_proyectado (lead_time + periodo de revisión) + stock_de_seguridad`;
 - `pedido = ceil(max(0, objetivo − stock) / lote_minimo) * lote_minimo`, expresado en paquetes, con su coste estimado.
 

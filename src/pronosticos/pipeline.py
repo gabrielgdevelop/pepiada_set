@@ -1,56 +1,43 @@
-"""Generación de pronósticos usando únicamente los pedidos de la cafetería."""
+"""Generación de pronósticos por promedio móvil."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pandas as pd
 
 from config import settings
-from src.pronosticos.evaluacion import (
-    backtesting,
-    pronosticar_recursivo,
-    rmse_por_horizonte,
-)
-from src.pronosticos.modelos import (
-    promedio_movil,
-    regresion_estacional,
-)
+from src.pronosticos.modelos import promedio_movil
 from src.pronosticos.series import serie_diaria, series_por_sku
 from src.utilidades.io import guardar_csv
 
-MODELOS = {
-    "promedio_movil": (promedio_movil, {"ventana": 3}),
-    "regresion_estacional": (
-        regresion_estacional,
-        {"ventana": 56, "factor": 0.25},
-    ),
-}
+VENTANA_PROMEDIO_MOVIL = 3
 
 
-def _pronosticar(
-    serie: pd.Series,
-    modelo: object,
-    parametros: dict,
-    horizonte: int,
-) -> list[dict]:
-    valores = pronosticar_recursivo(serie, modelo, horizonte, **parametros)
-    base = serie.index.max()
-    return [
-        {
-            "fecha": (base + pd.Timedelta(days=paso)).date(),
-            "paso": paso,
-            "demanda_estimada": round(valor, 2),
-        }
-        for paso, valor in enumerate(valores, start=1)
-    ]
+def _pronosticar(serie: pd.Series, horizonte: int) -> list[dict]:
+    historia = serie.astype(float).copy()
+    base = historia.index.max()
+    filas: list[dict] = []
+    for paso in range(1, horizonte + 1):
+        fecha = base + pd.Timedelta(days=paso)
+        estimado = promedio_movil(historia, ventana=VENTANA_PROMEDIO_MOVIL)
+        filas.append(
+            {
+                "fecha": fecha.date(),
+                "paso": paso,
+                "demanda_estimada": round(estimado, 2),
+            }
+        )
+        historia.loc[fecha] = estimado
+    return filas
 
 
 def generar_pronosticos(
     ordenes: pd.DataFrame,
     horizonte: int = 1,
     top_skus: int | None = 5,
-    puntos_validacion: int = 2,
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Devuelve (pronóstico con el mejor modelo por serie, métricas de todos)."""
+) -> pd.DataFrame:
+    """Devuelve el pronóstico por promedio móvil para cada serie."""
     series = {"TOTAL": serie_diaria(ordenes)}
     nombres = {"TOTAL": "Todos los productos"}
     for sku, serie in series_por_sku(ordenes, top=top_skus).items():
@@ -59,65 +46,23 @@ def generar_pronosticos(
             ordenes.loc[ordenes["sku"] == sku, "producto"].iloc[0]
         )
 
-    detalle: list[dict] = []
     pronostico: list[dict] = []
     for clave, serie in series.items():
-        evaluaciones: dict[str, dict[str, float]] = {}
-        for nombre, (modelo, parametros) in MODELOS.items():
-            resultado = backtesting(
-                serie, modelo, puntos=puntos_validacion, **parametros
-            )
-            evaluaciones[nombre] = resultado
-            detalle.append(
-                {
-                    "serie": clave,
-                    "producto": nombres[clave],
-                    "modelo": nombre,
-                    "mae": round(resultado["mae"], 2),
-                    "rmse": round(resultado["rmse"], 2),
-                    "dias_historial": len(serie),
-                }
-            )
-
-        mejor = min(
-            evaluaciones,
-            key=lambda nombre: evaluaciones[nombre]["mae"],
-        )
-        modelo, parametros = MODELOS[mejor]
-        rmse_horizonte = rmse_por_horizonte(
-            serie, modelo, horizonte, **parametros
-        )
-        for fila in _pronosticar(serie, modelo, parametros, horizonte):
-            rmse_paso = rmse_horizonte[fila["paso"] - 1]
-            if pd.isna(rmse_paso):
-                rmse_paso = evaluaciones[mejor]["rmse"]
-            margen = settings.Z_PREDICCION * float(rmse_paso)
+        for fila in _pronosticar(serie, horizonte):
             pronostico.append(
                 {
                     "fecha": fila["fecha"],
                     "serie": clave,
                     "producto": nombres[clave],
-                    "modelo": mejor,
+                    "modelo": "promedio_movil",
                     "paso": fila["paso"],
                     "demanda_estimada": fila["demanda_estimada"],
-                    "banda_inferior": round(
-                        max(0.0, fila["demanda_estimada"] - margen), 2
-                    ),
-                    "banda_superior": round(fila["demanda_estimada"] + margen, 2),
-                    "rmse_horizonte": round(float(rmse_paso), 2),
-                    "mae": round(evaluaciones[mejor]["mae"], 2),
-                    "rmse": round(evaluaciones[mejor]["rmse"], 2),
                     "dias_historial": len(serie),
                 }
             )
+    return pd.DataFrame(pronostico)
 
-    return pd.DataFrame(pronostico), pd.DataFrame(detalle)
 
-
-def guardar_pronosticos(
-    pronostico: pd.DataFrame, detalle: pd.DataFrame
-) -> tuple:
-    """Escribe los resultados en ``data/outputs``."""
-    ruta_pronostico = guardar_csv(pronostico, "pronostico.csv", settings.OUTPUTS_DIR)
-    ruta_detalle = guardar_csv(detalle, "metricas_modelos.csv", settings.OUTPUTS_DIR)
-    return ruta_pronostico, ruta_detalle
+def guardar_pronosticos(pronostico: pd.DataFrame) -> Path:
+    """Escribe ``data/outputs/pronostico.csv``."""
+    return guardar_csv(pronostico, "pronostico.csv", settings.OUTPUTS_DIR)

@@ -1,16 +1,10 @@
-"""Pruebas de series y modelos de pronóstico de la cafetería."""
+"""Pruebas de series y pronóstico por promedio móvil."""
 
 import unittest
 
 import pandas as pd
 
-from src.pronosticos import (
-    backtesting,
-    generar_pronosticos,
-    promedio_movil,
-    regresion_estacional,
-    serie_diaria,
-)
+from src.pronosticos import generar_pronosticos, promedio_movil, serie_diaria
 
 
 class TestSeries(unittest.TestCase):
@@ -32,29 +26,6 @@ class TestModelos(unittest.TestCase):
         serie = pd.Series([1, 2, 3, 4, 5])
         self.assertEqual(promedio_movil(serie, ventana=3), 4.0)
 
-    def test_regresion_estacional_usa_el_dia_de_la_semana(self):
-        efecto = [20, 0, -30, 0, 0, 0, 10]
-        fechas = pd.date_range("2024-01-01", periods=35, freq="D")
-        serie = pd.Series(
-            [200 + efecto[fecha.day_of_week] for fecha in fechas],
-            index=fechas,
-        )
-
-        self.assertAlmostEqual(
-            regresion_estacional(serie, factor=0.0), 200.0, places=1
-        )
-        self.assertAlmostEqual(
-            regresion_estacional(serie, factor=1.0), 220.0, places=1
-        )
-
-
-class TestEvaluacion(unittest.TestCase):
-    def test_backtesting(self):
-        serie = pd.Series([1, 2, 3, 4])
-        resultado = backtesting(serie, promedio_movil, puntos=1, ventana=1)
-        self.assertAlmostEqual(resultado["mae"], 1.0)
-        self.assertAlmostEqual(resultado["rmse"], 1.0)
-
 
 class TestPipeline(unittest.TestCase):
     def test_genera_pronostico_con_orders_de_cafeteria(self):
@@ -66,33 +37,22 @@ class TestPipeline(unittest.TestCase):
                 "quantity": [1, 2, 3, 4, 5, 2, 3, 4, 5, 6],
             }
         )
-        pronostico, detalle = generar_pronosticos(ordenes, top_skus=1)
+        pronostico = generar_pronosticos(ordenes, top_skus=1)
 
         self.assertIn("TOTAL", pronostico["serie"].values)
-        self.assertEqual(
-            set(detalle["modelo"].unique()),
-            {"promedio_movil", "regresion_estacional"},
-        )
-        self.assertTrue({"mae", "rmse"}.issubset(detalle.columns))
+        self.assertEqual(set(pronostico["modelo"].unique()), {"promedio_movil"})
         self.assertTrue(
-            {"banda_inferior", "banda_superior", "rmse_horizonte"}.issubset(
-                pronostico.columns
-            )
+            {
+                "fecha",
+                "serie",
+                "producto",
+                "modelo",
+                "paso",
+                "demanda_estimada",
+                "dias_historial",
+            }.issubset(pronostico.columns)
         )
         self.assertTrue((pronostico["demanda_estimada"] >= 0).all())
-        self.assertTrue(
-            (
-                pronostico["banda_inferior"]
-                <= pronostico["demanda_estimada"]
-            ).all()
-        )
-        self.assertTrue(
-            (
-                pronostico["demanda_estimada"]
-                <= pronostico["banda_superior"]
-            ).all()
-        )
-        self.assertTrue((pronostico["banda_inferior"] >= 0).all())
 
     def test_fechas_del_pronostico_son_consecutivas(self):
         ordenes = pd.DataFrame(
@@ -103,7 +63,7 @@ class TestPipeline(unittest.TestCase):
                 "quantity": [1, 2, 3, 4, 5],
             }
         )
-        pronostico, _ = generar_pronosticos(ordenes, horizonte=3, top_skus=1)
+        pronostico = generar_pronosticos(ordenes, horizonte=3, top_skus=1)
         total = pronostico[pronostico["serie"] == "TOTAL"].sort_values("paso")
         fechas = pd.to_datetime(total["fecha"])
         self.assertEqual(fechas.diff().dropna().dt.days.tolist(), [1, 1])

@@ -53,7 +53,7 @@ def proyectar_consumo_ingredientes(
     if dias <= 0 or ordenes.empty or recetas.empty:
         return pd.DataFrame(columns=columnas)
 
-    pronostico, _ = generar_pronosticos(ordenes, horizonte=int(dias), top_skus=None)
+    pronostico = generar_pronosticos(ordenes, horizonte=int(dias), top_skus=None)
     por_sku = pronostico[pronostico["serie"] != "TOTAL"].copy()
     if por_sku.empty:
         return pd.DataFrame(columns=columnas)
