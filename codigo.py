@@ -7,7 +7,7 @@ print("Columnas | filas:", archive.shape)
 def limpiar_pantalla():
     os.system("cls" if os.name == "nt" else "clear")
 
-def listar_paginado(datos: pd.DataFrame, tam_pagina: int=15):
+def listar_paginado(datos, tam_pagina=15):
     total= len(datos)
     if total == 0:
         print("\n [!] No hay Datos!")

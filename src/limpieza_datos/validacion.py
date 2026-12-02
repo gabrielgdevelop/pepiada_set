@@ -1,14 +1,12 @@
 """Validación de integridad sobre las tablas normalizadas."""
 
-from __future__ import annotations
-
 import pandas as pd
 
 from config import settings
 from src.utilidades.io import guardar_csv
 
 
-def _registro(dataset: str, chequeo: str, problemas: int, total: int) -> dict:
+def _registro(dataset, chequeo, problemas, total):
     return {
         "dataset": dataset,
         "chequeo": chequeo,
@@ -18,7 +16,7 @@ def _registro(dataset: str, chequeo: str, problemas: int, total: int) -> dict:
     }
 
 
-def validar_conjuntos(conjuntos: dict[str, pd.DataFrame]) -> pd.DataFrame:
+def validar_conjuntos(conjuntos):
     """Resume los chequeos y guarda ``data/outputs/validacion.csv``."""
     ordenes = conjuntos["orders_clean.csv"]
     items = conjuntos["items_clean.csv"]

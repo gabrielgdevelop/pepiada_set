@@ -1,7 +1,5 @@
 """Stock de seguridad, punto de reorden, caducidad y alertas (Fase 4)."""
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +14,7 @@ from src.utilidades.io import guardar_csv
 ORDEN_NIVELES = {"NORMAL": 0, "REORDENAR": 1, "CRITICO": 2}
 
 
-def _fecha_referencia(ordenes: pd.DataFrame, fecha_referencia: object) -> pd.Timestamp:
+def _fecha_referencia(ordenes, fecha_referencia):
     if fecha_referencia is not None:
         return pd.Timestamp(fecha_referencia).normalize()
     if "fecha" in ordenes.columns:
@@ -26,8 +24,8 @@ def _fecha_referencia(ordenes: pd.DataFrame, fecha_referencia: object) -> pd.Tim
     return pd.Timestamp.today().normalize()
 
 
-def _evaluar_alertas(fila: pd.Series) -> tuple[str, str]:
-    avisos: list[str] = []
+def _evaluar_alertas(fila):
+    avisos = []
     nivel = 0
 
     if fila["consumo_diario"] > 0:
@@ -58,12 +56,12 @@ def _evaluar_alertas(fila: pd.Series) -> tuple[str, str]:
 
 
 def calcular_alertas(
-    ordenes: pd.DataFrame,
-    recetas: pd.DataFrame,
-    ingredientes: pd.DataFrame,
-    inventario: pd.DataFrame,
-    fecha_referencia: object = None,
-) -> pd.DataFrame:
+    ordenes,
+    recetas,
+    ingredientes,
+    inventario,
+    fecha_referencia=None,
+):
     """Calcula parámetros, cobertura y alertas para todos los ingredientes."""
     referencia = _fecha_referencia(ordenes, fecha_referencia)
     diario = serie_consumo_diario(ordenes, recetas, ingredientes)
@@ -167,6 +165,6 @@ def calcular_alertas(
     return datos[columnas].sort_values("ing_id").reset_index(drop=True)
 
 
-def guardar_alertas(datos: pd.DataFrame) -> Path:
+def guardar_alertas(datos):
     """Escribe ``data/outputs/alertas_inventario.csv``."""
     return guardar_csv(datos, "alertas_inventario.csv", settings.OUTPUTS_DIR)

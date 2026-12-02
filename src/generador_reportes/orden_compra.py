@@ -1,7 +1,5 @@
 """Orden de compra sugerida por ciclo de reposición (Fase 5)."""
 
-from __future__ import annotations
-
 import math
 from pathlib import Path
 
@@ -52,11 +50,11 @@ COLUMNAS = [
 
 
 def proyectar_consumo_ingredientes(
-    ordenes: pd.DataFrame,
-    recetas: pd.DataFrame,
-    ingredientes: pd.DataFrame,
-    dias: int,
-) -> pd.DataFrame:
+    ordenes,
+    recetas,
+    ingredientes,
+    dias,
+):
     """Consumo proyectado por ingrediente y día del horizonte."""
     columnas = ["ing_id", "dia", "consumo_proyectado"]
     if dias <= 0 or ordenes.empty or recetas.empty:
@@ -96,13 +94,13 @@ def proyectar_consumo_ingredientes(
 
 
 def calcular_orden_compra(
-    ordenes: pd.DataFrame,
-    recetas: pd.DataFrame,
-    ingredientes: pd.DataFrame,
-    inventario: pd.DataFrame,
-    alertas: pd.DataFrame | None = None,
-    fecha_referencia: object = None,
-) -> pd.DataFrame:
+    ordenes,
+    recetas,
+    ingredientes,
+    inventario,
+    alertas=None,
+    fecha_referencia=None,
+):
     """Devuelve las cantidades sugeridas de compra para cada ingrediente."""
     if alertas is None:
         alertas = calcular_alertas(
@@ -126,7 +124,7 @@ def calcular_orden_compra(
     base = alertas.merge(precios, on="ing_id", how="left")
     base["ing_price"] = pd.to_numeric(base["ing_price"], errors="coerce").fillna(0.0)
 
-    filas: list[dict] = []
+    filas = []
     for _, fila in base.iterrows():
         dias_lead_time = int(fila["lead_time_dias"])
         dias_revision = int(settings.PERIODO_REVISION_DIAS)
@@ -211,7 +209,7 @@ def calcular_orden_compra(
     )
 
 
-def guardar_orden_compra(datos: pd.DataFrame) -> Path:
+def guardar_orden_compra(datos):
     """Escribe ``data/outputs/orden_compra.csv``."""
     return guardar_csv(datos, "orden_compra.csv", settings.OUTPUTS_DIR)
 
@@ -238,7 +236,7 @@ COLUMNAS_CALENDARIO = [
 ]
 
 
-def guardar_calendario_compras(datos: pd.DataFrame) -> Path:
+def guardar_calendario_compras(datos):
     """Escribe ``data/outputs/calendario_compras.csv``."""
     calendario = datos[datos["comprar"]].copy()
     calendario = calendario.sort_values(
@@ -252,7 +250,7 @@ def guardar_calendario_compras(datos: pd.DataFrame) -> Path:
     )
 
 
-def _color_nivel(nivel: str) -> str:
+def _color_nivel(nivel):
     return {
         "CRITICO": "#D62728",
         "REORDENAR": "#FF7F0E",
@@ -260,7 +258,7 @@ def _color_nivel(nivel: str) -> str:
     }.get(nivel, "#7F7F7F")
 
 
-def graficar_orden_compra(datos: pd.DataFrame) -> Path:
+def graficar_orden_compra(datos):
     """Genera ``reports/orden_compra.png`` con los paquetes sugeridos."""
     pedidos = datos[datos["pedido_paquetes"] > 0].sort_values("pedido_paquetes")
     fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
@@ -304,7 +302,7 @@ def graficar_orden_compra(datos: pd.DataFrame) -> Path:
     return ruta
 
 
-def graficar_calendario_compras(datos: pd.DataFrame) -> Path:
+def graficar_calendario_compras(datos):
     """Genera ``reports/calendario_compras.png`` con fechas de pedido."""
     pedidos = datos[datos["comprar"]].copy()
     pedidos["fecha_pedido"] = pd.to_datetime(pedidos["fecha_pedido"])

@@ -1,7 +1,5 @@
 """Resolución de parámetros de inventario (Fase 4)."""
 
-from __future__ import annotations
-
 import pandas as pd
 
 from config import settings
@@ -16,8 +14,8 @@ COLUMNAS_OPCIONALES = (
 
 
 def resolver_parametros(
-    ingredientes: pd.DataFrame, inventario: pd.DataFrame | None = None
-) -> pd.DataFrame:
+    ingredientes, inventario=None
+):
     """Devuelve un DataFrame con un registro por ``ing_id`` y los parámetros efectivos."""
     base = ingredientes[["ing_id"]].drop_duplicates().reset_index(drop=True)
     for columna in COLUMNAS_OPCIONALES:

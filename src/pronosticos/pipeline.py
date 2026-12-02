@@ -1,7 +1,5 @@
 """Generación de pronósticos por promedio móvil."""
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pandas as pd
@@ -14,10 +12,10 @@ from src.utilidades.io import guardar_csv
 VENTANA_PROMEDIO_MOVIL = 3
 
 
-def _pronosticar(serie: pd.Series, horizonte: int) -> list[dict]:
+def _pronosticar(serie, horizonte):
     historia = serie.astype(float).copy()
     base = historia.index.max()
-    filas: list[dict] = []
+    filas = []
     for paso in range(1, horizonte + 1):
         fecha = base + pd.Timedelta(days=paso)
         estimado = promedio_movil(historia, ventana=VENTANA_PROMEDIO_MOVIL)
@@ -33,10 +31,10 @@ def _pronosticar(serie: pd.Series, horizonte: int) -> list[dict]:
 
 
 def generar_pronosticos(
-    ordenes: pd.DataFrame,
-    horizonte: int = 1,
-    top_skus: int | None = 5,
-) -> pd.DataFrame:
+    ordenes,
+    horizonte=1,
+    top_skus=5,
+):
     """Devuelve el pronóstico por promedio móvil para cada serie."""
     series = {"TOTAL": serie_diaria(ordenes)}
     nombres = {"TOTAL": "Todos los productos"}
@@ -46,7 +44,7 @@ def generar_pronosticos(
             ordenes.loc[ordenes["sku"] == sku, "producto"].iloc[0]
         )
 
-    pronostico: list[dict] = []
+    pronostico = []
     for clave, serie in series.items():
         for fila in _pronosticar(serie, horizonte):
             pronostico.append(
@@ -63,6 +61,6 @@ def generar_pronosticos(
     return pd.DataFrame(pronostico)
 
 
-def guardar_pronosticos(pronostico: pd.DataFrame) -> Path:
+def guardar_pronosticos(pronostico):
     """Escribe ``data/outputs/pronostico.csv``."""
     return guardar_csv(pronostico, "pronostico.csv", settings.OUTPUTS_DIR)

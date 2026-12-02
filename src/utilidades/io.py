@@ -7,7 +7,7 @@ import pandas as pd
 from config import settings
 
 
-def cargar_csv(nombre: str, directorio: Path | None = None) -> pd.DataFrame:
+def cargar_csv(nombre, directorio=None):
     """Lee un CSV. Por defecto busca en ``data/raw``."""
     ruta = (directorio or settings.RAW_DIR) / nombre
     if not ruta.exists():
@@ -16,8 +16,8 @@ def cargar_csv(nombre: str, directorio: Path | None = None) -> pd.DataFrame:
 
 
 def guardar_csv(
-    datos: pd.DataFrame, nombre: str, directorio: Path | None = None
-) -> Path:
+    datos, nombre, directorio=None
+):
     """Escribe un CSV. Por defecto guarda en ``data/processed``."""
     directorio = directorio or settings.PROCESSED_DIR
     directorio.mkdir(parents=True, exist_ok=True)

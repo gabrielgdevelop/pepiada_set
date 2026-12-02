@@ -1,11 +1,9 @@
 """Construcción de series de demanda diaria desde los pedidos normalizados."""
 
-from __future__ import annotations
-
 import pandas as pd
 
 
-def serie_diaria(ordenes: pd.DataFrame, sku: str | None = None) -> pd.Series:
+def serie_diaria(ordenes, sku=None):
     """Unidades vendidas por día; rellena con 0 los días sin ventas."""
     datos = ordenes.dropna(subset=["fecha"]).copy()
     datos["fecha"] = pd.to_datetime(datos["fecha"])
@@ -21,8 +19,8 @@ def serie_diaria(ordenes: pd.DataFrame, sku: str | None = None) -> pd.Series:
 
 
 def series_por_sku(
-    ordenes: pd.DataFrame, top: int | None = 5, minimo_dias: int = 3
-) -> dict[str, pd.Series]:
+    ordenes, top=5, minimo_dias=3
+):
     """Series de los SKU con más unidades vendidas y días suficientes."""
     totales = (
         ordenes.dropna(subset=["sku"])
@@ -31,7 +29,7 @@ def series_por_sku(
         .sort_values(ascending=False)
     )
     candidatos = totales if top is None else totales.head(top)
-    series: dict[str, pd.Series] = {}
+    series = {}
     for sku in candidatos.index:
         serie = serie_diaria(ordenes, sku=sku)
         if len(serie) >= minimo_dias:

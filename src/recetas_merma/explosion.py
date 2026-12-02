@@ -1,7 +1,5 @@
 """Explosión de materiales (BOM): de ventas a consumo de materias primas."""
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pandas as pd
@@ -13,10 +11,10 @@ from src.utilidades.io import guardar_csv
 
 
 def calcular_consumo(
-    ordenes: pd.DataFrame,
-    recetas: pd.DataFrame,
-    ingredientes: pd.DataFrame,
-) -> pd.DataFrame:
+    ordenes,
+    recetas,
+    ingredientes,
+):
     """Consumo teórico y ajustado por merma, agrupado por ingrediente."""
     detalle = recetas.rename(columns={"quantity": "cantidad_receta"})
     consumo = ordenes[["sku", "quantity"]].merge(
@@ -41,8 +39,8 @@ def calcular_consumo(
 
 
 def guardar_resultados(
-    consumo: pd.DataFrame, stock: pd.DataFrame
-) -> tuple[Path, Path]:
+    consumo, stock
+):
     """Escribe los resultados de la etapa en ``data/outputs``."""
     ruta_consumo = guardar_csv(consumo, "consumo_estimado.csv", settings.OUTPUTS_DIR)
     ruta_stock = guardar_csv(stock, "stock_convertido.csv", settings.OUTPUTS_DIR)

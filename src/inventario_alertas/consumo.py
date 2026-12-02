@@ -1,17 +1,15 @@
 """Consumo diario de ingredientes derivado de ventas y recetas (BOM)."""
 
-from __future__ import annotations
-
 import pandas as pd
 
 from src.recetas_merma.merma import aplicar_merma
 
 
 def serie_consumo_diario(
-    ordenes: pd.DataFrame,
-    recetas: pd.DataFrame,
-    ingredientes: pd.DataFrame,
-) -> pd.DataFrame:
+    ordenes,
+    recetas,
+    ingredientes,
+):
     """Consumo ajustado por merma por día e ingrediente."""
     columnas = ["fecha", "ing_id", "ing_name", "unidad", "consumo_ajustado"]
     if ordenes.empty or recetas.empty:
@@ -47,10 +45,10 @@ def serie_consumo_diario(
 
 
 def resumen_consumo(
-    diario: pd.DataFrame,
-    ingredientes: pd.DataFrame,
-    fechas: pd.DatetimeIndex | None = None,
-) -> pd.DataFrame:
+    diario,
+    ingredientes,
+    fechas=None,
+):
     """Promedio y desviación diaria por ingrediente, con días sin ventas a cero."""
     base = ingredientes[["ing_id", "ing_name", "ing_meas"]].rename(
         columns={"ing_meas": "unidad"}

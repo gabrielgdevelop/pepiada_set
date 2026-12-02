@@ -21,7 +21,7 @@ DPI = 150
 STOCK_EN_PAQUETES = True
 
 MERMA_DEFAULT = 0.05
-MERMA_POR_INGREDIENTE: dict[str, float] = {}
+MERMA_POR_INGREDIENTE = {}
 
 LEAD_TIME_DIAS_DEFAULT = 3
 CADUCIDAD_DIAS_DEFAULT = 30
@@ -31,7 +31,7 @@ PERIODO_REVISION_DIAS = 7  # días de cobertura de la orden sugerida
 DIAS_PRONOSTICO_REPORTE = 30  # días que se grafican en el pronóstico del reporte
 ALERTA_CADUCIDAD_DIAS = 7  # avisar cuando falten menos de estos días
 NIVEL_SERVICIO_Z = 1.645  # ~95% de servicio para el stock de seguridad
-PARAMETROS_POR_INGREDIENTE: dict[str, dict[str, object]] = {}
+PARAMETROS_POR_INGREDIENTE = {}
 
 for _directorio in (PROCESSED_DIR, OUTPUTS_DIR, REPORTS_DIR, NOTEBOOKS_DIR):
     _directorio.mkdir(parents=True, exist_ok=True)

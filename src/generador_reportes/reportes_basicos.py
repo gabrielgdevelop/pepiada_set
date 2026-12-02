@@ -25,7 +25,7 @@ from src.pronosticos.series import serie_diaria
 from src.recetas_merma import calcular_consumo, convertir_stock, guardar_resultados
 
 
-def _guardar(fig: plt.Figure, nombre: str) -> Path:
+def _guardar(fig, nombre):
     settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     ruta = settings.REPORTS_DIR / nombre
     fig.tight_layout()
@@ -34,7 +34,7 @@ def _guardar(fig: plt.Figure, nombre: str) -> Path:
     return ruta
 
 
-def ventas_por_dia(ordenes: pd.DataFrame) -> Path:
+def ventas_por_dia(ordenes):
     """Unidades vendidas por fecha."""
     ventas = ordenes.groupby("fecha")["quantity"].sum().sort_index()
     fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
@@ -47,7 +47,7 @@ def ventas_por_dia(ordenes: pd.DataFrame) -> Path:
     return _guardar(fig, "ventas_por_dia.png")
 
 
-def ventas_por_categoria(ordenes: pd.DataFrame) -> Path:
+def ventas_por_categoria(ordenes):
     """Unidades vendidas agrupadas por categoría del catálogo."""
     por_categoria = (
         ordenes.groupby("categoria")["quantity"].sum().sort_values(ascending=False)
@@ -60,7 +60,7 @@ def ventas_por_categoria(ordenes: pd.DataFrame) -> Path:
     return _guardar(fig, "ventas_por_categoria.png")
 
 
-def top_productos(ordenes: pd.DataFrame, limite: int = 10) -> Path:
+def top_productos(ordenes, limite=10):
     """Productos más vendidos por unidades."""
     top = ordenes.groupby("producto")["quantity"].sum().sort_values().tail(limite)
     fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
@@ -71,7 +71,7 @@ def top_productos(ordenes: pd.DataFrame, limite: int = 10) -> Path:
     return _guardar(fig, "top_productos.png")
 
 
-def canal_ventas(ordenes: pd.DataFrame) -> Path:
+def canal_ventas(ordenes):
     """Unidades según canal de consumo (in / out / desconocido)."""
     por_canal = ordenes.groupby("canal")["quantity"].sum().sort_values(ascending=False)
     fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
@@ -83,8 +83,8 @@ def canal_ventas(ordenes: pd.DataFrame) -> Path:
 
 
 def inventario_ingredientes(
-    inventario: pd.DataFrame, ingredientes: pd.DataFrame
-) -> Path:
+    inventario, ingredientes
+):
     """Stock actual de cada ingrediente."""
     stock = inventario.merge(ingredientes[["ing_id", "ing_name"]], on="ing_id", how="left")
     stock["ing_name"] = stock["ing_name"].fillna(stock["ing_id"])
@@ -99,8 +99,8 @@ def inventario_ingredientes(
 
 
 def consumo_ingredientes(
-    ordenes: pd.DataFrame, recetas: pd.DataFrame, ingredientes: pd.DataFrame
-) -> Path:
+    ordenes, recetas, ingredientes
+):
     """Consumo estimado según BOM, con la merma ya aplicada."""
     consumo = calcular_consumo(ordenes, recetas, ingredientes)
     unidades = sorted(consumo["unidad"].dropna().unique())
@@ -118,7 +118,7 @@ def consumo_ingredientes(
     return _guardar(fig, "consumo_ingredientes.png")
 
 
-def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
+def pronostico_demanda(ordenes, pronostico):
     """Ventas reales y pronóstico por promedio móvil."""
     historia = serie_diaria(ordenes)
     total = pronostico[pronostico["serie"] == "TOTAL"].sort_values("paso")
@@ -177,7 +177,7 @@ def pronostico_demanda(ordenes: pd.DataFrame, pronostico: pd.DataFrame) -> Path:
     return _guardar(fig, "pronostico_demanda.png")
 
 
-def generar_reportes() -> list[Path]:
+def generar_reportes():
     """Prepara los datos y genera todas las imágenes en ``reports/``."""
     datos = preparar_datos()
     ordenes = datos["orders_clean.csv"]

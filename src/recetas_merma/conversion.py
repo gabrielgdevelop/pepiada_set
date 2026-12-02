@@ -1,17 +1,15 @@
 """Conversión entre unidades de compra y unidades base."""
 
-from __future__ import annotations
-
 import pandas as pd
 
 from config import settings
 
 
 def convertir_stock(
-    inventario: pd.DataFrame,
-    ingredientes: pd.DataFrame,
-    en_paquetes: bool | None = None,
-) -> pd.DataFrame:
+    inventario,
+    ingredientes,
+    en_paquetes=None,
+):
     """Convierte el stock a unidades base (gramos, ml o unidades)."""
     if en_paquetes is None:
         en_paquetes = settings.STOCK_EN_PAQUETES

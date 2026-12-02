@@ -1,7 +1,5 @@
 """Descarga y mapea un dataset público de cafetería a nuestro esquema de ventas."""
 
-from __future__ import annotations
-
 import argparse
 import zipfile
 from io import BytesIO
@@ -17,7 +15,7 @@ URL_DATASET = "https://www.kaggle.com/api/v1/datasets/download/ahmedabbas757/cof
 TIENDA_ID = 5  # Lower Manhattan: una sola cafetería
 NOMBRE_SALIDA = "orders_publico.csv"
 
-MAPEO_SKU: dict[int, str] = {
+MAPEO_SKU = {
     37: "HDR-ESP",       # Barista Espresso / Espresso shot
     38: "HDR-LAT-MD",    # Latte
     39: "HDR-LAT-LG",    # Latte Rg
@@ -40,7 +38,7 @@ COLUMNAS = [
 ]
 
 
-def leer_dataset(ruta_xlsx: Path | None = None) -> pd.DataFrame:
+def leer_dataset(ruta_xlsx=None):
     """Lee el XLSX desde disco o descarga el ZIP público de Kaggle."""
     if ruta_xlsx is not None:
         return pd.read_excel(ruta_xlsx)
@@ -51,7 +49,7 @@ def leer_dataset(ruta_xlsx: Path | None = None) -> pd.DataFrame:
         return pd.read_excel(BytesIO(archivo.read(nombre)))
 
 
-def convertir(publico: pd.DataFrame, items: pd.DataFrame) -> pd.DataFrame:
+def convertir(publico, items):
     """Filtra por tienda/producto y adapta las columnas a ``orders.csv``."""
     sku_a_item = items.set_index("sku")["item_id"].to_dict()
     datos = publico[publico["store_id"] == TIENDA_ID].copy()
@@ -81,7 +79,7 @@ def convertir(publico: pd.DataFrame, items: pd.DataFrame) -> pd.DataFrame:
     return ordenes[COLUMNAS].reset_index(drop=True)
 
 
-def generar(ruta_xlsx: Path | None = None, directorio: Path | None = None) -> Path:
+def generar(ruta_xlsx=None, directorio=None):
     """Escribe ``data/raw/orders_publico.csv`` y devuelve su ruta."""
     directorio = directorio or settings.RAW_DIR
     items = cargar_csv("items.csv", directorio)
@@ -89,7 +87,7 @@ def generar(ruta_xlsx: Path | None = None, directorio: Path | None = None) -> Pa
     return guardar_csv(ordenes, NOMBRE_SALIDA, directorio)
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--xlsx",

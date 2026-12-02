@@ -7,13 +7,13 @@ from src.limpieza_datos.validacion import validar_conjuntos
 from src.utilidades.io import cargar_csv, guardar_csv
 
 
-def normalizar_canal(valores: pd.Series) -> pd.Series:
+def normalizar_canal(valores):
     """Estandariza ``in_or_out`` a ``in``, ``out`` o ``desconocido``."""
     canal = valores.fillna("").astype(str).str.strip().str.lower()
     return canal.replace({"": "desconocido"})
 
 
-def limpiar_ordenes() -> pd.DataFrame:
+def limpiar_ordenes():
     """Estandariza ``orders.csv`` y lo enriquece con el catálogo de productos."""
     ordenes = cargar_csv(settings.ORDERS_ARCHIVO)
     items = cargar_csv("items.csv")
@@ -40,7 +40,7 @@ def limpiar_ordenes() -> pd.DataFrame:
     return ordenes
 
 
-def preparar_datos() -> dict[str, pd.DataFrame]:
+def preparar_datos():
     """Deja todas las tablas normalizadas en ``data/processed``."""
     ordenes = limpiar_ordenes()
     items = cargar_csv("items.csv")
