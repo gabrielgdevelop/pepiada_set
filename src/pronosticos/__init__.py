@@ -9,8 +9,6 @@ from src.pronosticos.evaluacion import (
 from src.pronosticos.modelos import (
     promedio_movil,
     regresion_estacional,
-    regresion_lineal,
-    suavizado_exponencial,
 )
 from src.pronosticos.pipeline import generar_pronosticos, guardar_pronosticos
 from src.pronosticos.series import serie_diaria, series_por_sku
@@ -23,9 +21,7 @@ __all__ = [
     "promedio_movil",
     "pronosticar_recursivo",
     "regresion_estacional",
-    "regresion_lineal",
     "rmse_por_horizonte",
     "serie_diaria",
     "series_por_sku",
-    "suavizado_exponencial",
 ]

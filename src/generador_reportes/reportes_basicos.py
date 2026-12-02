@@ -30,8 +30,6 @@ from src.recetas_merma import calcular_consumo, convertir_stock, guardar_resulta
 
 NOMBRES_MODELO = {
     "promedio_movil": "Promedio móvil",
-    "suavizado_exponencial": "Suavizado exponencial",
-    "regresion_lineal": "Regresión lineal",
     "regresion_estacional": "Regresión estacional",
 }
 

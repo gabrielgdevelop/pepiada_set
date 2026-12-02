@@ -9,9 +9,7 @@ from src.pronosticos import (
     generar_pronosticos,
     promedio_movil,
     regresion_estacional,
-    regresion_lineal,
     serie_diaria,
-    suavizado_exponencial,
 )
 
 
@@ -33,14 +31,6 @@ class TestModelos(unittest.TestCase):
     def test_promedio_movil(self):
         serie = pd.Series([1, 2, 3, 4, 5])
         self.assertEqual(promedio_movil(serie, ventana=3), 4.0)
-
-    def test_suavizado_exponencial(self):
-        serie = pd.Series([0.0, 10.0])
-        self.assertEqual(suavizado_exponencial(serie, alpha=0.5), 5.0)
-
-    def test_regresion_lineal(self):
-        serie = pd.Series([1.0, 2.0, 3.0])
-        self.assertAlmostEqual(regresion_lineal(serie), 4.0)
 
     def test_regresion_estacional_usa_el_dia_de_la_semana(self):
         # El lunes tiene un efecto positivo y el domingo uno menor. La serie
@@ -81,6 +71,10 @@ class TestPipeline(unittest.TestCase):
         pronostico, detalle = generar_pronosticos(ordenes, top_skus=1)
 
         self.assertIn("TOTAL", pronostico["serie"].values)
+        self.assertEqual(
+            set(detalle["modelo"].unique()),
+            {"promedio_movil", "regresion_estacional"},
+        )
         self.assertTrue({"mae", "rmse"}.issubset(detalle.columns))
         self.assertTrue(
             {"banda_inferior", "banda_superior", "rmse_horizonte"}.issubset(

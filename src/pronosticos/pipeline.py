@@ -13,16 +13,12 @@ from src.pronosticos.evaluacion import (
 from src.pronosticos.modelos import (
     promedio_movil,
     regresion_estacional,
-    regresion_lineal,
-    suavizado_exponencial,
 )
 from src.pronosticos.series import serie_diaria, series_por_sku
 from src.utilidades.io import guardar_csv
 
 MODELOS = {
     "promedio_movil": (promedio_movil, {"ventana": 3}),
-    "suavizado_exponencial": (suavizado_exponencial, {"alpha": 0.5}),
-    "regresion_lineal": (regresion_lineal, {}),
     "regresion_estacional": (
         regresion_estacional,
         {"ventana": 56, "factor": 0.25},
