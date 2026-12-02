@@ -63,19 +63,23 @@ Por defecto los pronósticos usan **únicamente** `data/raw/orders.csv` (la cafe
 - stock de seguridad = `z * desviación_diaria * sqrt(lead_time_dias)`
 - punto de reorden = `consumo_diario * lead_time_dias + stock_de_seguridad`
 - días de cobertura = `stock_base / consumo_diario`
+- días para reordenar = `max(0, (stock_base - punto_reorden) / consumo_diario)`
+- `fecha_pedido_sugerida` = fecha de referencia + días para reordenar
 - alertas: `CRITICO`, `REORDENAR`, `POR_VENCER`, `VENCIDO`, `RIESGO_DESPERDICIO` u `OK`
 
 Los parámetros por defecto (`LEAD_TIME_DIAS_DEFAULT`, `CADUCIDAD_DIAS_DEFAULT`, `LOTE_MINIMO_DEFAULT`, `PROVEEDOR_DEFAULT`, `PERIODO_REVISION_DIAS`, `ALERTA_CADUCIDAD_DIAS`, `NIVEL_SERVICIO_Z` y `PARAMETROS_POR_INGREDIENTE`) están en `config/settings.py`. Se pueden sobrescribir por ingrediente con columnas opcionales en `ingredients.csv`/`inventory.csv`: `lead_time_dias`, `caducidad_dias`, `lote_minimo`, `proveedor` y `fecha_lote`. Prioridad: parámetro explícito en `settings` > columna de `inventory.csv` > columna de `ingredients.csv` > valor por defecto. Si no hay `fecha_lote`, la caducidad no se puede evaluar y esas columnas quedan vacías.
 
 ## Orden de compra sugerida (Fase 5)
 
-`src/generador_reportes/orden_compra.py` escribe `data/outputs/orden_compra.csv` y `reports/orden_compra.png`. Para cada ingrediente:
+`src/generador_reportes/orden_compra.py` escribe `data/outputs/orden_compra.csv`, `data/outputs/calendario_compras.csv`, `reports/orden_compra.png` y `reports/calendario_compras.png`. La orden **no es diaria**: es una compra por ciclo que cubre `lead_time + PERIODO_REVISION_DIAS` días (por defecto 3 + 7 = 10 días). Para cada ingrediente:
 
 - pronostica ventas por SKU con promedio móvil y las convierte a consumo de materia prima mediante el BOM y la merma;
 - `objetivo = consumo_proyectado (lead_time + periodo de revisión) + stock_de_seguridad`;
-- `pedido = ceil(max(0, objetivo − stock) / lote_minimo) * lote_minimo`, expresado en paquetes, con su coste estimado.
+- `pedido = ceil(max(0, objetivo − stock) / lote_minimo) * lote_minimo`, expresado en paquetes, con su coste estimado;
+- `fecha_pedido` y `fecha_entrega_estimada` indican cuándo pedir y cuándo llegaría;
+- `fecha_fin_cobertura` indica hasta qué día cubre esa compra.
 
-Si un SKU no tiene suficiente histórico para pronosticar, se completa con el consumo diario promedio de la Fase 4. Junto a la orden se genera `reports/orden_compra.png`.
+`calendario_compras.csv` y `reports/calendario_compras.png` agrupan qué ingrediente comprar cada día y durante cuántos días cubre el pedido. Si un SKU no tiene suficiente histórico para pronosticar, se completa con el consumo diario promedio de la Fase 4.
 
 ## Notebooks de EDA (Fase 6)
 

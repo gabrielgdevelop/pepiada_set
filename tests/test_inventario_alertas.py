@@ -107,6 +107,11 @@ class TestAlertas(unittest.TestCase):
         self.assertEqual(self._alertas(0.0)["alertas"], "CRITICO")
         self.assertEqual(self._alertas(1.0)["alertas"], "OK")
 
+    def test_dias_y_fecha_sugerida_para_reordenar(self):
+        fila = self._alertas(2.0)
+        self.assertEqual(fila["dias_para_reorden"], 3.0)
+        self.assertEqual(str(fila["fecha_pedido_sugerida"]), "2024-01-06")
+
     def test_caducidad_y_riesgo_desperdicio(self):
         fila = self._alertas(
             10.0,

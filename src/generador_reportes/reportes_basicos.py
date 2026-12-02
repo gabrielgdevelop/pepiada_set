@@ -13,7 +13,9 @@ import pandas as pd
 from config import settings
 from src.generador_reportes.orden_compra import (
     calcular_orden_compra,
+    graficar_calendario_compras,
     graficar_orden_compra,
+    guardar_calendario_compras,
     guardar_orden_compra,
 )
 from src.inventario_alertas import calcular_alertas, guardar_alertas
@@ -199,6 +201,7 @@ def generar_reportes() -> list[Path]:
         ordenes, recetas, ingredientes, inventario, alertas=alertas
     )
     guardar_orden_compra(orden)
+    guardar_calendario_compras(orden)
 
     return [
         ventas_por_dia(ordenes),
@@ -209,4 +212,5 @@ def generar_reportes() -> list[Path]:
         consumo_ingredientes(ordenes, recetas, ingredientes),
         pronostico_demanda(ordenes, pronostico_reporte),
         graficar_orden_compra(orden),
+        graficar_calendario_compras(orden),
     ]

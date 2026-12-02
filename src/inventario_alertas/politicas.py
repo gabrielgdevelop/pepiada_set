@@ -114,6 +114,17 @@ def calcular_alertas(
     datos["dias_cobertura"] = (
         datos["stock_base"] / datos["consumo_diario"].replace(0, np.nan)
     ).round(2)
+    datos["dias_para_reorden"] = (
+        (datos["stock_base"] - datos["punto_reorden"])
+        / datos["consumo_diario"].replace(0, np.nan)
+    ).clip(lower=0.0).round(2)
+    dias_hasta_pedido = np.floor(
+        datos["dias_para_reorden"].fillna(0.0)
+    ).astype(int)
+    datos["fecha_pedido_sugerida"] = (
+        referencia + pd.to_timedelta(dias_hasta_pedido, unit="D")
+    ).dt.date
+    datos.loc[datos["consumo_diario"] <= 0, "fecha_pedido_sugerida"] = None
     datos["fecha_caducidad"] = datos["fecha_lote"] + pd.to_timedelta(
         datos["caducidad_dias"].astype(float), unit="D"
     )
@@ -145,6 +156,8 @@ def calcular_alertas(
         "fecha_caducidad",
         "dias_para_vencer",
         "dias_cobertura",
+        "dias_para_reorden",
+        "fecha_pedido_sugerida",
         "stock_seguridad",
         "punto_reorden",
         "fecha_referencia",

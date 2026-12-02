@@ -10,6 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 import pandas as pd
 
 from config import settings
@@ -25,6 +26,8 @@ COLUMNAS = [
     "unidad",
     "stock_base",
     "consumo_diario",
+    "dias_cobertura",
+    "dias_para_reorden",
     "consumo_proyectado",
     "stock_seguridad",
     "objetivo",
@@ -34,8 +37,14 @@ COLUMNAS = [
     "pedido_paquetes",
     "ing_price",
     "costo_estimado",
+    "fecha_referencia",
     "fecha_pedido",
     "fecha_entrega_estimada",
+    "dias_lead_time",
+    "dias_revision",
+    "periodo_cobertura_dias",
+    "fecha_fin_cobertura",
+    "tipo_compra",
     "nivel",
     "alertas",
     "comprar",
@@ -119,7 +128,9 @@ def calcular_orden_compra(
 
     filas: list[dict] = []
     for _, fila in base.iterrows():
-        horizonte = int(fila["lead_time_dias"] + settings.PERIODO_REVISION_DIAS)
+        dias_lead_time = int(fila["lead_time_dias"])
+        dias_revision = int(settings.PERIODO_REVISION_DIAS)
+        horizonte = dias_lead_time + dias_revision
         disponible = proyeccion[proyeccion["ing_id"] == fila["ing_id"]]
         cubiertos = disponible[disponible["dia"] <= horizonte]
         proyectado = float(cubiertos["consumo_proyectado"].sum())
@@ -141,10 +152,16 @@ def calcular_orden_compra(
         paquetes = (
             int(round(paquetes)) if float(paquetes).is_integer() else round(paquetes, 2)
         )
-        fecha_pedido = pd.Timestamp(fila["fecha_referencia"]).normalize()
-        fecha_entrega = fecha_pedido + pd.Timedelta(
-            days=int(fila["lead_time_dias"])
-        )
+
+        fecha_referencia = pd.Timestamp(fila["fecha_referencia"]).normalize()
+        fecha_sugerida = fila.get("fecha_pedido_sugerida")
+        fecha_pedido = pd.Timestamp(
+            fecha_sugerida if pd.notna(fecha_sugerida) else fecha_referencia
+        ).normalize()
+        fecha_entrega = fecha_pedido + pd.Timedelta(days=dias_lead_time)
+        fecha_fin_cobertura = fecha_entrega + pd.Timedelta(days=dias_revision - 1)
+        dias_cobertura = fila.get("dias_cobertura")
+        dias_para_reorden = fila.get("dias_para_reorden")
 
         filas.append(
             {
@@ -154,6 +171,16 @@ def calcular_orden_compra(
                 "unidad": fila["unidad"],
                 "stock_base": round(float(fila["stock_base"]), 2),
                 "consumo_diario": round(float(fila["consumo_diario"]), 2),
+                "dias_cobertura": (
+                    round(float(dias_cobertura), 2)
+                    if pd.notna(dias_cobertura)
+                    else None
+                ),
+                "dias_para_reorden": (
+                    round(float(dias_para_reorden), 2)
+                    if pd.notna(dias_para_reorden)
+                    else None
+                ),
                 "consumo_proyectado": round(proyectado, 2),
                 "stock_seguridad": round(float(fila["stock_seguridad"]), 2),
                 "objetivo": round(objetivo, 2),
@@ -163,8 +190,14 @@ def calcular_orden_compra(
                 "pedido_paquetes": paquetes,
                 "ing_price": round(float(fila["ing_price"]), 2),
                 "costo_estimado": round(paquetes * float(fila["ing_price"]), 2),
+                "fecha_referencia": fecha_referencia.date(),
                 "fecha_pedido": fecha_pedido.date(),
                 "fecha_entrega_estimada": fecha_entrega.date(),
+                "dias_lead_time": dias_lead_time,
+                "dias_revision": dias_revision,
+                "periodo_cobertura_dias": horizonte,
+                "fecha_fin_cobertura": fecha_fin_cobertura.date(),
+                "tipo_compra": "Ciclo de reposición",
                 "nivel": fila["nivel"],
                 "alertas": fila["alertas"],
                 "comprar": paquetes > 0,
@@ -183,6 +216,50 @@ def guardar_orden_compra(datos: pd.DataFrame) -> Path:
     return guardar_csv(datos, "orden_compra.csv", settings.OUTPUTS_DIR)
 
 
+COLUMNAS_CALENDARIO = [
+    "fecha_pedido",
+    "ing_id",
+    "ing_name",
+    "proveedor",
+    "unidad",
+    "pedido_paquetes",
+    "pedido_base",
+    "costo_estimado",
+    "dias_cobertura",
+    "dias_para_reorden",
+    "fecha_entrega_estimada",
+    "dias_lead_time",
+    "dias_revision",
+    "periodo_cobertura_dias",
+    "fecha_fin_cobertura",
+    "tipo_compra",
+    "nivel",
+    "alertas",
+]
+
+
+def guardar_calendario_compras(datos: pd.DataFrame) -> Path:
+    """Escribe ``data/outputs/calendario_compras.csv``."""
+    calendario = datos[datos["comprar"]].copy()
+    calendario = calendario.sort_values(
+        ["fecha_pedido", "pedido_paquetes", "ing_name"],
+        ascending=[True, False, True],
+    )
+    return guardar_csv(
+        calendario[COLUMNAS_CALENDARIO],
+        "calendario_compras.csv",
+        settings.OUTPUTS_DIR,
+    )
+
+
+def _color_nivel(nivel: str) -> str:
+    return {
+        "CRITICO": "#D62728",
+        "REORDENAR": "#FF7F0E",
+        "NORMAL": "#2CA02C",
+    }.get(nivel, "#7F7F7F")
+
+
 def graficar_orden_compra(datos: pd.DataFrame) -> Path:
     """Genera ``reports/orden_compra.png`` con los paquetes sugeridos."""
     pedidos = datos[datos["pedido_paquetes"] > 0].sort_values("pedido_paquetes")
@@ -197,17 +274,97 @@ def graficar_orden_compra(datos: pd.DataFrame) -> Path:
         )
         ax.set_xticks([])
         ax.set_yticks([])
+        ax.set_title("Orden de compra sugerida")
     else:
         ax.barh(pedidos["ing_name"], pedidos["pedido_paquetes"], color="#8C564B")
-        ax.set_xlabel("Paquetes a pedir")
-        ax.set_xlim(0, pedidos["pedido_paquetes"].max() * 1.15)
-        for barra, valor in zip(ax.patches, pedidos["pedido_paquetes"]):
-            ax.text(valor, barra.get_y() + barra.get_height() / 2, f" {valor}", va="center")
-    ax.set_title("Orden de compra sugerida")
+        ax.set_xlabel("Paquetes a pedir en el ciclo")
+        ax.set_xlim(0, pedidos["pedido_paquetes"].max() * 1.35)
+        for barra, (_, fila) in zip(ax.patches, pedidos.iterrows()):
+            fecha = pd.Timestamp(fila["fecha_pedido"]).strftime("%d-%b")
+            ax.text(
+                barra.get_width(),
+                barra.get_y() + barra.get_height() / 2,
+                f" {fila['pedido_paquetes']} paq. ({fecha})",
+                va="center",
+                fontsize=8,
+            )
+        periodos = sorted(pedidos["periodo_cobertura_dias"].dropna().unique())
+        if len(periodos) == 1:
+            ax.set_title(
+                f"Orden de compra sugerida (ciclo de {periodos[0]} días)"
+            )
+        else:
+            ax.set_title("Orden de compra sugerida por ciclo")
     ax.grid(axis="x", alpha=0.3)
     fig.tight_layout()
     settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     ruta = settings.REPORTS_DIR / "orden_compra.png"
+    fig.savefig(ruta, dpi=settings.DPI, bbox_inches="tight")
+    plt.close(fig)
+    return ruta
+
+
+def graficar_calendario_compras(datos: pd.DataFrame) -> Path:
+    """Genera ``reports/calendario_compras.png`` con fechas de pedido."""
+    pedidos = datos[datos["comprar"]].copy()
+    pedidos["fecha_pedido"] = pd.to_datetime(pedidos["fecha_pedido"])
+    pedidos["fecha_fin_cobertura"] = pd.to_datetime(
+        pedidos["fecha_fin_cobertura"]
+    )
+    pedidos = pedidos.sort_values(["fecha_pedido", "pedido_paquetes"])
+    pedidos["duracion"] = (
+        pedidos["fecha_fin_cobertura"] - pedidos["fecha_pedido"]
+    ).dt.days + 1
+
+    fig, ax = plt.subplots(figsize=settings.FIGURE_SIZE)
+    if pedidos.empty:
+        ax.text(
+            0.5,
+            0.5,
+            "Sin compras sugeridas con el stock actual",
+            ha="center",
+            va="center",
+        )
+        ax.set_xticks([])
+        ax.set_yticks([])
+    else:
+        colores = [_color_nivel(nivel) for nivel in pedidos["nivel"]]
+        barras = ax.barh(
+            pedidos["ing_name"],
+            pedidos["duracion"],
+            left=pedidos["fecha_pedido"],
+            color=colores,
+            height=0.6,
+        )
+        for barra, (_, fila) in zip(barras, pedidos.iterrows()):
+            ax.text(
+                barra.get_x() + barra.get_width(),
+                barra.get_y() + barra.get_height() / 2,
+                f" {fila['pedido_paquetes']} paq.",
+                va="center",
+                fontsize=8,
+            )
+        referencia = pd.to_datetime(pedidos["fecha_referencia"].iloc[0])
+        ax.axvline(referencia, color="#555555", linestyle="--", linewidth=1)
+        leyenda = [
+            Patch(facecolor=_color_nivel(nivel), label=nivel)
+            for nivel in ("CRITICO", "REORDENAR", "NORMAL")
+        ]
+        ax.legend(handles=leyenda, title="Nivel", loc="lower right")
+        periodos = sorted(pedidos["periodo_cobertura_dias"].dropna().unique())
+        if len(periodos) == 1:
+            ax.set_title(
+                f"Calendario de compras (ciclo de {periodos[0]} días)"
+            )
+        else:
+            ax.set_title("Calendario de compras sugerido")
+        ax.set_xlabel("Fecha de pedido y cobertura")
+        ax.set_ylabel("Ingrediente")
+        ax.grid(axis="x", alpha=0.3)
+        fig.autofmt_xdate(rotation=45)
+    fig.tight_layout()
+    settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    ruta = settings.REPORTS_DIR / "calendario_compras.png"
     fig.savefig(ruta, dpi=settings.DPI, bbox_inches="tight")
     plt.close(fig)
     return ruta

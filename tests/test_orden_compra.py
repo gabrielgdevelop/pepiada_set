@@ -11,6 +11,7 @@ from config import settings
 from src.generador_reportes import generar_reportes
 from src.generador_reportes.orden_compra import (
     calcular_orden_compra,
+    guardar_calendario_compras,
     guardar_orden_compra,
 )
 
@@ -25,10 +26,13 @@ def _alerta(stock_base=20.0, consumo_diario=10.0, lead_time_dias=3, lote_minimo=
             "stock_base": [stock_base],
             "ing_weight": [100.0],
             "consumo_diario": [consumo_diario],
+            "dias_cobertura": [stock_base / consumo_diario if consumo_diario else None],
+            "dias_para_reorden": [0.0],
             "stock_seguridad": [0.0],
             "lead_time_dias": [lead_time_dias],
             "lote_minimo": [lote_minimo],
             "fecha_referencia": [pd.Timestamp("2024-01-10").date()],
+            "fecha_pedido_sugerida": [pd.Timestamp("2024-01-10").date()],
             "nivel": ["NORMAL"],
             "alertas": ["OK"],
         }
@@ -48,6 +52,11 @@ class TestOrdenCompra(unittest.TestCase):
         self.assertEqual(fila["objetivo"], 100.0)
         self.assertEqual(fila["necesidad"], 80.0)
         self.assertEqual(fila["pedido_paquetes"], 2)
+        self.assertEqual(fila["periodo_cobertura_dias"], 10)
+        self.assertEqual(fila["dias_lead_time"], 3)
+        self.assertEqual(fila["dias_revision"], 7)
+        self.assertEqual(fila["tipo_compra"], "Ciclo de reposición")
+        self.assertEqual(str(fila["fecha_fin_cobertura"]), "2024-01-19")
         self.assertTrue(fila["comprar"])
 
     def test_sin_compra_si_el_stock_cubre(self):
@@ -104,6 +113,16 @@ class TestOrdenCompra(unittest.TestCase):
             self.assertTrue(ruta.exists())
             self.assertEqual(ruta.name, "orden_compra.csv")
 
+    def test_guardar_calendario_compras(self):
+        with TemporaryDirectory() as temporal:
+            with patch.object(settings, "OUTPUTS_DIR", Path(temporal)):
+                ruta = guardar_calendario_compras(calcular_orden_compra(
+                    pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame(),
+                    alertas=_alerta(),
+                ))
+            self.assertTrue(ruta.exists())
+            self.assertEqual(ruta.name, "calendario_compras.csv")
+
     def test_generar_reportes_crea_todas_las_salidas(self):
         with TemporaryDirectory() as temporal:
             temporal = Path(temporal)
@@ -115,8 +134,14 @@ class TestOrdenCompra(unittest.TestCase):
                     (temporal / "outputs" / "alertas_inventario.csv").exists()
                 )
                 self.assertTrue((temporal / "outputs" / "orden_compra.csv").exists())
+                self.assertTrue(
+                    (temporal / "outputs" / "calendario_compras.csv").exists()
+                )
                 self.assertTrue((temporal / "reports" / "orden_compra.png").exists())
-        self.assertEqual(len(rutas), 8)
+                self.assertTrue(
+                    (temporal / "reports" / "calendario_compras.png").exists()
+                )
+        self.assertEqual(len(rutas), 9)
 
 
 if __name__ == "__main__":
