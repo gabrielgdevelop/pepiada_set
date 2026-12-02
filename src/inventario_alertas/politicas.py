@@ -1,14 +1,4 @@
-"""Stock de seguridad, punto de reorden, caducidad y alertas (Fase 4).
-
-Fórmulas utilizadas (diarias, en unidades base de cada ingrediente):
-
-* stock de seguridad = z * desviación_diaria * raíz(lead_time_dias)
-* punto de reorden  = consumo_diario * lead_time_dias + stock_de_seguridad
-* días de cobertura = stock_base / consumo_diario
-
-``z``, los días de aviso de caducidad y los parámetros por defecto se ajustan
-en ``config/settings.py``.
-"""
+"""Stock de seguridad, punto de reorden, caducidad y alertas (Fase 4)."""
 
 from __future__ import annotations
 

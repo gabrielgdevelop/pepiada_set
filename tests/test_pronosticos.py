@@ -33,8 +33,6 @@ class TestModelos(unittest.TestCase):
         self.assertEqual(promedio_movil(serie, ventana=3), 4.0)
 
     def test_regresion_estacional_usa_el_dia_de_la_semana(self):
-        # El lunes tiene un efecto positivo y el domingo uno menor. La serie
-        # termina un domingo, así que el pronóstico debe usar el lunes.
         efecto = [20, 0, -30, 0, 0, 0, 10]
         fechas = pd.date_range("2024-01-01", periods=35, freq="D")
         serie = pd.Series(

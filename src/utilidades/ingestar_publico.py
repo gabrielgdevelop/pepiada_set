@@ -1,20 +1,4 @@
-"""Descarga y mapea un dataset público de cafetería a nuestro esquema de ventas.
-
-Fuente: *Coffee Shop Sales* (Maven Analytics), publicado en Kaggle como
-``ahmedabbas757/coffee-sales``, licencia LGPL-3.0:
-https://www.kaggle.com/datasets/ahmedabbas757/coffee-sales
-
-Uso::
-
-    python -m src.utilidades.ingestar_publico
-    $env:PEPIADA_ORDERS = "orders_publico.csv"
-    python -m src.generador_reportes
-
-Solo se toma una tienda (para no mezclar locales) y los productos que tienen
-equivalente en ``items.csv``/``recipe.csv``. Los datos son de 2023 y sirven
-para probar el pipeline con 181 días de histórico, no para decidir compras
-reales de la cafetería.
-"""
+"""Descarga y mapea un dataset público de cafetería a nuestro esquema de ventas."""
 
 from __future__ import annotations
 
@@ -33,9 +17,6 @@ URL_DATASET = "https://www.kaggle.com/api/v1/datasets/download/ahmedabbas757/cof
 TIENDA_ID = 5  # Lower Manhattan: una sola cafetería
 NOMBRE_SALIDA = "orders_publico.csv"
 
-# product_id del dataset público -> sku de nuestro catálogo.
-# Se excluyen granos, tés sueltos, cafés de goteo, jarabes y bollería porque
-# no tienen receta en recipe.csv.
 MAPEO_SKU: dict[int, str] = {
     37: "HDR-ESP",       # Barista Espresso / Espresso shot
     38: "HDR-LAT-MD",    # Latte

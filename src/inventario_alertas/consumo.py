@@ -1,9 +1,4 @@
-"""Consumo diario de ingredientes derivado de ventas y recetas (BOM).
-
-Es la base para calcular stock de seguridad, punto de reorden y cobertura:
-convierte las unidades vendidas de cada SKU en consumo de materia prima ya
-ajustado por merma.
-"""
+"""Consumo diario de ingredientes derivado de ventas y recetas (BOM)."""
 
 from __future__ import annotations
 
@@ -82,7 +77,6 @@ def resumen_consumo(
     tabla = tabla.reindex(columns=fechas, fill_value=0).fillna(0)
     resumen = base.set_index("ing_id")
     resumen["consumo_diario"] = tabla.mean(axis=1).reindex(resumen.index).fillna(0.0)
-    # ddof=0: con pocos días de historia es más estable que la muestra.
     resumen["desviacion_diaria"] = (
         tabla.std(axis=1, ddof=0).reindex(resumen.index).fillna(0.0)
     )

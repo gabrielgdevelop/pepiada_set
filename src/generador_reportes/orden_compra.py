@@ -1,13 +1,4 @@
-"""Orden de compra sugerida por ciclo de reposición (Fase 5).
-
-La demanda futura de cada insumo se obtiene del pronóstico de ventas por SKU
-(selección automática del modelo con menor MAE) multiplicado por la receta
-BOM y ajustado por merma. Si algún SKU no tiene histórico suficiente, se
-completa con el consumo diario promedio calculado en la Fase 4.
-
-Objetivo = consumo proyectado del horizonte + stock de seguridad
-Pedido   = redondeo al alza de max(0, objetivo - stock) al lote mínimo
-"""
+"""Orden de compra sugerida por ciclo de reposición (Fase 5)."""
 
 from __future__ import annotations
 

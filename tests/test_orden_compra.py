@@ -45,8 +45,6 @@ class TestOrdenCompra(unittest.TestCase):
                 alertas=_alerta(lote_minimo=2),
             )
         fila = orden.iloc[0]
-        # objetivo = 10 unidades/día * (3 + 7) = 100; faltan 80 g.
-        # Lote mínimo = 2 paquetes de 100 g -> se piden 200 g = 2 paquetes.
         self.assertEqual(fila["objetivo"], 100.0)
         self.assertEqual(fila["necesidad"], 80.0)
         self.assertEqual(fila["pedido_paquetes"], 2)
@@ -82,7 +80,6 @@ class TestOrdenCompra(unittest.TestCase):
                 "ing_price": [12.0],
             }
         )
-        # consumo_diario inventado: si se usara, el objetivo sería ~10.000 g.
         with patch.object(settings, "MERMA_DEFAULT", 0.0), patch.object(
             settings, "MERMA_POR_INGREDIENTE", {}
         ), patch.object(settings, "PERIODO_REVISION_DIAS", 7), patch.object(

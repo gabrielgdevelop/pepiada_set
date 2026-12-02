@@ -64,12 +64,7 @@ def rmse_por_horizonte(
     min_entrenamiento: int = 14,
     **parametros: object,
 ) -> list[float]:
-    """RMSE del pronóstico recursivo para cada paso del horizonte.
-
-    Usa varios orígenes rodantes para medir cómo crece el error al pronosticar
-    a 1, 2, ..., ``horizonte`` días. Con historial corto, escala el RMSE de
-    backtesting por ``sqrt(paso)``.
-    """
+    """RMSE del pronóstico recursivo para cada paso del horizonte."""
     if horizonte <= 0:
         return []
 

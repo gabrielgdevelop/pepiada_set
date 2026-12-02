@@ -1,7 +1,4 @@
-"""Normalización básica de los datos crudos hacia ``data/processed``.
-
-Etapa 1 del README: fechas, unidades, catálogos y consistencia de los pedidos.
-"""
+"""Normalización básica de los datos crudos hacia ``data/processed``."""
 
 import pandas as pd
 

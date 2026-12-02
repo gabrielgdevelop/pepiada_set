@@ -2,6 +2,7 @@
 
 from src.generador_reportes.reportes_basicos import generar_reportes
 
+
 if __name__ == "__main__":
     rutas = generar_reportes()
     print("Reportes generados en reports/:")

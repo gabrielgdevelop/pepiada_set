@@ -102,7 +102,6 @@ class TestAlertas(unittest.TestCase):
             ).iloc[0]
 
     def test_punto_reorden_y_niveles(self):
-        # 12 unidades vendidas en 3 días * 10 g = 40 g/día; lead time = 2.
         self.assertEqual(self._alertas(1.0)["punto_reorden"], 80.0)
         self.assertEqual(self._alertas(0.5)["alertas"], "REORDENAR")
         self.assertEqual(self._alertas(0.0)["alertas"], "CRITICO")

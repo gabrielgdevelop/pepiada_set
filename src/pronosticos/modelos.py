@@ -14,12 +14,7 @@ def promedio_movil(serie: pd.Series, ventana: int = 3) -> float:
 def regresion_estacional(
     serie: pd.Series, ventana: int | None = 56, factor: float = 0.25
 ) -> float:
-    """Tendencia lineal con un ajuste semanal suavizado.
-
-    Se ajusta la tendencia, se calculan los residuos y se promedia el residuo
-    del día de la semana que toca pronosticar. El efecto se atenúa con
-    ``factor`` para no introducir ruido cuando la estacionalidad es débil.
-    """
+    """Tendencia lineal con un ajuste semanal suavizado."""
     valores = serie.to_numpy(dtype=float)
     if len(valores) < 2:
         return float(valores[0])

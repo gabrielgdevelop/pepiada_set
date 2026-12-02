@@ -1,10 +1,4 @@
-"""Reportes gráficos y salidas automáticas del ciclo de compra.
-
-Etapa 5 del README: reportes automáticos generados en ``reports/`` y CSV en
-``data/outputs/``. Incluye alertas de inventario (Fase 4) y la orden de compra
-sugerida (Fase 5). El consumo de ingredientes usa la explosión de materiales
-(recetas/BOM), etapa 2 del README.
-"""
+"""Reportes gráficos y salidas automáticas del ciclo de compra."""
 
 from pathlib import Path
 
@@ -110,11 +104,7 @@ def inventario_ingredientes(
 def consumo_ingredientes(
     ordenes: pd.DataFrame, recetas: pd.DataFrame, ingredientes: pd.DataFrame
 ) -> Path:
-    """Consumo estimado según BOM, con la merma ya aplicada.
-
-    Se separa por unidad de medida (gramos, ml, unidades) para no mezclar
-    magnitudes distintas en un mismo gráfico.
-    """
+    """Consumo estimado según BOM, con la merma ya aplicada."""
     consumo = calcular_consumo(ordenes, recetas, ingredientes)
     unidades = sorted(consumo["unidad"].dropna().unique())
     fig, ejes = plt.subplots(
@@ -234,8 +224,6 @@ def generar_reportes() -> list[Path]:
     pronostico_reporte, detalle_modelos = generar_pronosticos(
         ordenes, horizonte=settings.DIAS_PRONOSTICO_REPORTE
     )
-    # El CSV conserva solo el primer paso (una fila por serie); la gráfica usa
-    # el horizonte completo para dibujar la línea del pronóstico.
     pronostico = pronostico_reporte[pronostico_reporte["paso"] == 1].copy()
     guardar_pronosticos(pronostico, detalle_modelos)
 

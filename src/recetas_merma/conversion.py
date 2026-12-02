@@ -12,11 +12,7 @@ def convertir_stock(
     ingredientes: pd.DataFrame,
     en_paquetes: bool | None = None,
 ) -> pd.DataFrame:
-    """Convierte el stock a unidades base (gramos, ml o unidades).
-
-    Por defecto ``inventory.quantity`` se interpreta como número de paquetes
-    y ``ing_weight`` como el tamaño de cada paquete.
-    """
+    """Convierte el stock a unidades base (gramos, ml o unidades)."""
     if en_paquetes is None:
         en_paquetes = settings.STOCK_EN_PAQUETES
 

@@ -23,10 +23,7 @@ def serie_diaria(ordenes: pd.DataFrame, sku: str | None = None) -> pd.Series:
 def series_por_sku(
     ordenes: pd.DataFrame, top: int | None = 5, minimo_dias: int = 3
 ) -> dict[str, pd.Series]:
-    """Series de los SKU con más unidades vendidas y días suficientes.
-
-    ``top=None`` incluye todos los SKU (útil para proyectar consumo por receta).
-    """
+    """Series de los SKU con más unidades vendidas y días suficientes."""
     totales = (
         ordenes.dropna(subset=["sku"])
         .groupby("sku")["quantity"]

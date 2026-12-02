@@ -1,15 +1,4 @@
-"""Resolución de parámetros de inventario (Fase 4).
-
-Los valores por defecto viven en ``config/settings.py``. Si los CSV traen las
-columnas opcionales se usan esos valores; también se pueden fijar por
-ingrediente con ``settings.PARAMETROS_POR_INGREDIENTE``.
-
-Prioridad, de mayor a menor:
-1. ``settings.PARAMETROS_POR_INGREDIENTE``
-2. columnas de ``inventory.csv`` (datos del lote)
-3. columnas de ``ingredients.csv`` (datos del insumo)
-4. valores por defecto de ``settings``
-"""
+"""Resolución de parámetros de inventario (Fase 4)."""
 
 from __future__ import annotations
 
@@ -35,7 +24,6 @@ def resolver_parametros(
         if columna not in base.columns:
             base[columna] = float("nan")
 
-    # Los datos de inventario (lote) sobrescriben los del catálogo de ingredientes.
     for tabla in (ingredientes, inventario):
         if tabla is None:
             continue
